@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chess Arena</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'><path fill='%23c8471f' d='M0 0h1v2h1V1H0z'/></svg>">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <a href="#" class="brand">Chess Arena</a>
+    <span id="notice" role="status"></span>
+    <button id="help-button" class="quiet" title="Справка (F1)">?</button>
+  </header>
+
+  <main id="lobby">
+    <form id="create">
+      <h1>Новая партия</h1>
+      <label>Имя <input id="name" required maxlength="20" autocomplete="nickname"></label>
+      <label>Мой цвет
+        <select id="color">
+          <option value="">случайный</option>
+          <option value="white">белые</option>
+          <option value="black">чёрные</option>
+        </select>
+      </label>
+      <label>Время
+        <select id="time">
+          <option value="">без часов</option>
+          <option value="3+2">3 мин + 2 с</option>
+          <option value="5+3" selected>5 мин + 3 с</option>
+          <option value="15+10">15 мин + 10 с</option>
+        </select>
+      </label>
+      <button class="primary">Создать</button>
+    </form>
+
+    <section>
+      <form id="join">
+        <h1>Войти по коду</h1>
+        <div class="row">
+          <input id="code" required maxlength="8" placeholder="K7QX" aria-label="Код партии" autocomplete="off">
+          <button>Войти</button>
+        </div>
+      </form>
+      <h2>Открытые партии</h2>
+      <ul id="games"></ul>
+    </section>
+  </main>
+
+  <main id="game" hidden>
+    <div id="board"></div>
+    <aside>
+      <div id="top-player" class="player"></div>
+      <p id="status"></p>
+      <ol id="moves"></ol>
+      <div id="bottom-player" class="player"></div>
+      <div class="row" id="actions">
+        <button id="draw">Ничья</button>
+        <button id="resign">Сдаться</button>
+        <button id="flip" title="Перевернуть доску (F)">Повернуть</button>
+        <a id="pgn" download>PGN</a>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="promotion"></dialog>
+
+  <dialog id="help">
+    <h1>Как играть</h1>
+    <p>Создайте партию и скажите сопернику её код. Он может войти из браузера, из консоли или из своей программы.</p>
+    <p>Нажмите на фигуру, потом на поле. Точками отмечены возможные ходы.</p>
+    <dl>
+      <dt>F</dt><dd>перевернуть доску</dd>
+      <dt>Esc</dt><dd>снять выделение</dd>
+      <dt>F1</dt><dd>эта справка</dd>
+    </dl>
+    <p>Чтобы сыграть с ботом, запустите в терминале <code>chess bot --level 2</code> и выберите его в списке.</p>
+    <p>Описание протокола: <a href="/openapi/v1.json">OpenAPI</a>.</p>
+    <form method="dialog"><button class="primary">Понятно</button></form>
+  </dialog>
+</body>
+</html>

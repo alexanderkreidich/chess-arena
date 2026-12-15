@@ -25,26 +25,28 @@ public sealed class ChessClock(TimeSpan white, TimeSpan black, TimeSpan incremen
 {
     private TimeSpan white = white;
     private TimeSpan black = black;
-    private PieceColor? running;
     private long startedAt;
+
+    /// <summary>Чьё время идёт; <c>null</c> — часы стоят.</summary>
+    public PieceColor? Running { get; private set; }
 
     public TimeSpan Remaining(PieceColor color)
     {
         var saved = color == PieceColor.White ? white : black;
-        var left = running == color ? saved - time.GetElapsedTime(startedAt) : saved;
+        var left = Running == color ? saved - time.GetElapsedTime(startedAt) : saved;
         return left > TimeSpan.Zero ? left : TimeSpan.Zero;
     }
 
     public void Start(PieceColor color)
     {
-        running = color;
+        Running = color;
         startedAt = time.GetTimestamp();
     }
 
     /// <summary>Ход сделан: добавляет время сходившему и запускает часы соперника.</summary>
     public void Press()
     {
-        if (running is { } player)
+        if (Running is { } player)
         {
             Stop();
             if (player == PieceColor.White)
@@ -63,6 +65,6 @@ public sealed class ChessClock(TimeSpan white, TimeSpan black, TimeSpan incremen
     public void Stop()
     {
         (white, black) = (Remaining(PieceColor.White), Remaining(PieceColor.Black));
-        running = null;
+        Running = null;
     }
 }

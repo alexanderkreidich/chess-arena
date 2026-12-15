@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Chess.Protocol;
@@ -5,7 +6,11 @@ namespace Chess.Protocol;
 /// <summary>Общие настройки клиентов на C#. Клиент добавляет свои в наследнике.</summary>
 public class ClientSettings
 {
-    private static readonly JsonSerializerOptions FileOptions = new(ChessJson.Options) { WriteIndented = true };
+    private static readonly JsonSerializerOptions FileOptions = new(ChessJson.Options)
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping, // файл читает человек: кириллица без \u0421
+    };
 
     public string Server { get; set; } = "http://localhost:5080";
 
@@ -48,21 +53,22 @@ public class ClientSettings
         File.Move(path + ".tmp", path, overwrite: true);
     }
 
-    /// <summary>Подключается под именем <see cref="Name"/>; при первом входе или после сброса сервера регистрируется.</summary>
-    public async Task<IChessClient> ConnectAsync(CancellationToken ct = default)
+    /// <summary>Подключается под указанным именем; при первом входе или после сброса сервера регистрируется.</summary>
+    /// <returns>Клиент и признак того, что появился новый токен и настройки пора сохранить.</returns>
+    public async Task<(IChessClient Client, bool IsNew)> ConnectAsync(string server, string name, CancellationToken ct = default)
     {
-        var key = $"{Server}|{Name}";
+        var key = $"{server}|{name}";
         if (Tokens.TryGetValue(key, out var token))
         {
-            var known = new ChessHttpClient(Server, token);
+            var known = new ChessHttpClient(server, token);
             if (await known.IsTokenValidAsync(ct))
             {
-                return known;
+                return (known, false);
             }
         }
 
-        var session = await new ChessHttpClient(Server).RegisterAsync(Name, ct);
+        var session = await new ChessHttpClient(server).RegisterAsync(name, ct);
         Tokens[key] = session.Token;
-        return new ChessHttpClient(Server, session.Token);
+        return (new ChessHttpClient(server, session.Token), true);
     }
 }

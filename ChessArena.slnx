@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Chess.Cli/Chess.Cli.csproj" />
     <Project Path="src/Chess.Core/Chess.Core.csproj" />
     <Project Path="src/Chess.Protocol/Chess.Protocol.csproj" />
     <Project Path="src/Chess.Server/Chess.Server.csproj" />

@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="using:Chess.Desktop"
+             x:Class="Chess.Desktop.GameView"
+             x:DataType="local:GameViewModel">
+
+  <UserControl.Styles>
+    <Style Selector="UniformGrid > Button">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="local:PlayerPanel">
+      <Border Classes="player" Classes.turn="{Binding IsTurn}">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Right" Text="{Binding Clock}" Classes.low="{Binding IsLowOnTime}"
+                     FontFamily="{StaticResource Mono}" FontSize="22" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
+      </Border>
+    </DataTemplate>
+    <DataTemplate DataType="local:MoveCell">
+      <Button Classes="move" Classes.current="{Binding IsCurrent}" Content="{Binding San}" CommandParameter="{Binding Ply}"
+              Command="{Binding $parent[UserControl].((local:GameViewModel)DataContext).GoToCommand}" />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+
+  <Grid ColumnDefinitions="*,300" ColumnSpacing="20" Margin="20">
+    <local:BoardControl Name="Board"
+                        Position="{Binding Position}"
+                        LastMove="{Binding LastMove}"
+                        LegalMoves="{Binding LegalMoves}"
+                        IsFlipped="{Binding IsFlipped}"
+                        Palette="{Binding $parent[Window].((local:MainViewModel)DataContext).Palette}"
+                        ShowLegalMoves="{Binding $parent[Window].((local:MainViewModel)DataContext).ShowLegalMoves}" />
+
+    <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto,Auto" RowSpacing="12">
+      <ContentControl Content="{Binding Top}" />
+      <TextBlock Grid.Row="1" Text="{Binding Status}" FontWeight="SemiBold" TextWrapping="Wrap" />
+      <TextBlock Grid.Row="2" Classes="error" Text="{Binding Message}"
+                 IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+      <Border Grid.Row="3" BorderBrush="{DynamicResource Line}" BorderThickness="0,1">
+        <ScrollViewer Name="MovesScroll">
+          <ItemsControl ItemsSource="{Binding Rows}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="local:MoveRow">
+                <Grid ColumnDefinitions="44,*,*">
+                  <TextBlock Classes="muted" Text="{Binding Number}" FontFamily="{StaticResource Mono}" VerticalAlignment="Center" />
+                  <ContentControl Grid.Column="1" Content="{Binding White}" />
+                  <ContentControl Grid.Column="2" Content="{Binding Black}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </Border>
+
+      <UniformGrid Grid.Row="4" Rows="1" ColumnSpacing="4">
+        <Button Command="{Binding FirstCommand}" ToolTip.Tip="В начало (Home)">⏮︎</Button>
+        <Button Command="{Binding PreviousCommand}" ToolTip.Tip="Назад (←)">←</Button>
+        <Button Command="{Binding NextCommand}" ToolTip.Tip="Вперёд (→)">→</Button>
+        <Button Command="{Binding LastCommand}" ToolTip.Tip="К последнему ходу (End)">⏭︎</Button>
+      </UniformGrid>
+
+      <ContentControl Grid.Row="5" Content="{Binding Bottom}" />
+
+      <WrapPanel Grid.Row="6" ItemSpacing="8" LineSpacing="8">
+        <Button Command="{Binding OfferDrawCommand}" Content="{Binding DrawText}" IsVisible="{Binding IsPlaying}" />
+        <Button Command="{Binding ResignCommand}" Content="{Binding ResignText}" IsVisible="{Binding CanResign}" />
+        <Button Command="{Binding FlipCommand}" ToolTip.Tip="F">Повернуть</Button>
+        <Button Command="{Binding $parent[Window].((local:MainViewModel)DataContext).PlayFromHereCommand}"
+                IsVisible="{Binding !CanResign}" ToolTip.Tip="Новая партия с позиции на доске">Играть отсюда</Button>
+      </WrapPanel>
+    </Grid>
+  </Grid>
+</UserControl>

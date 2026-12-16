@@ -11,9 +11,10 @@ public static partial class Pgn
 {
     private const int LineLength = 80;
 
-    public static string Write(ChessGame game, string white, string black, DateTimeOffset date)
+    /// <param name="score">Счёт, если он известен помимо ходов: например, соперник сдался.</param>
+    public static string Write(ChessGame game, string white, string black, DateTimeOffset date, string? score = null)
     {
-        var score = game.Result?.ToScore() ?? "*";
+        score ??= game.Result?.ToScore() ?? "*";
         var text = new StringBuilder();
         void Tag(string name, string value) =>
             text.Append($"[{name} \"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"]\n");

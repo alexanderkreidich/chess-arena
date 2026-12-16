@@ -1,0 +1,37 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Chess.Desktop"
+        x:Class="Chess.Desktop.HelpWindow"
+        Title="Справка" Width="620" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock Classes="h1">Как играть</TextBlock>
+    <TextBlock TextWrapping="Wrap">Создайте партию и скажите сопернику её код или выберите бота. Соперник может играть из этой программы, из браузера, из консоли или из своего клиента.</TextBlock>
+    <TextBlock TextWrapping="Wrap">Перетащите фигуру или нажмите на неё, а потом на поле.</TextBlock>
+
+    <TextBlock Classes="h1" Margin="0,8,0,0">Клавиши</TextBlock>
+    <Grid ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="4">
+      <TextBlock FontFamily="{StaticResource Mono}">← →</TextBlock>
+      <TextBlock Grid.Column="1">листать ходы</TextBlock>
+      <TextBlock Grid.Row="1" FontFamily="{StaticResource Mono}">Home End</TextBlock>
+      <TextBlock Grid.Row="1" Grid.Column="1">к началу партии и к последнему ходу</TextBlock>
+      <TextBlock Grid.Row="2" FontFamily="{StaticResource Mono}">F</TextBlock>
+      <TextBlock Grid.Row="2" Grid.Column="1">повернуть доску</TextBlock>
+      <TextBlock Grid.Row="3" FontFamily="{StaticResource Mono}">Ctrl+S</TextBlock>
+      <TextBlock Grid.Row="3" Grid.Column="1">сохранить партию в PGN</TextBlock>
+      <TextBlock Grid.Row="4" FontFamily="{StaticResource Mono}">Ctrl+O</TextBlock>
+      <TextBlock Grid.Row="4" Grid.Column="1">открыть партию из PGN и продолжить с любой позиции</TextBlock>
+      <TextBlock Grid.Row="5" FontFamily="{StaticResource Mono}">Ctrl+,</TextBlock>
+      <TextBlock Grid.Row="5" Grid.Column="1">настройки</TextBlock>
+      <TextBlock Grid.Row="6" FontFamily="{StaticResource Mono}">F1</TextBlock>
+      <TextBlock Grid.Row="6" Grid.Column="1">эта справка</TextBlock>
+    </Grid>
+    <TextBlock Classes="muted">На macOS вместо Ctrl работает и ⌘.</TextBlock>
+
+    <TextBlock Classes="h1" Margin="0,8,0,0">Параметры командной строки</TextBlock>
+    <TextBlock Text="{x:Static local:StartOptions.Help}" FontFamily="{StaticResource Mono}" FontSize="12" />
+
+    <Button Classes="accent" IsDefault="True" IsCancel="True" Click="OnClose" HorizontalAlignment="Right">Понятно</Button>
+  </StackPanel>
+</Window>

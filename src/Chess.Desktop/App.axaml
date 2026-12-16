@@ -1,0 +1,86 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Chess.Desktop.App"
+             Name="Chess Arena"
+             RequestedThemeVariant="Default">
+
+  <Application.Resources>
+    <ResourceDictionary>
+      <FontFamily x:Key="Mono">Menlo, Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
+      <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Light">
+          <SolidColorBrush x:Key="Panel" Color="#fffdf8" />
+          <SolidColorBrush x:Key="Line" Color="#d9d3c5" />
+          <SolidColorBrush x:Key="Muted" Color="#6d675c" />
+          <SolidColorBrush x:Key="Accent" Color="#b93f1a" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Dark">
+          <SolidColorBrush x:Key="Panel" Color="#292622" />
+          <SolidColorBrush x:Key="Line" Color="#423d36" />
+          <SolidColorBrush x:Key="Muted" Color="#a39b8c" />
+          <SolidColorBrush x:Key="Accent" Color="#e8734d" />
+        </ResourceDictionary>
+      </ResourceDictionary.ThemeDictionaries>
+    </ResourceDictionary>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Light" Accent="#b93f1a" RegionColor="#f4f1ea" BaseHigh="#23211d" />
+        <ColorPaletteResources x:Key="Dark" Accent="#c8512b" RegionColor="#1e1c19" BaseHigh="#e8e3d8" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="20" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{DynamicResource Muted}" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="Button">
+      <Setter Property="Padding" Value="14,8" />
+    </Style>
+    <Style Selector="Button:not(.accent), TextBox, ComboBox">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+    </Style>
+    <Style Selector="Button:not(.accent):pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Panel}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="Button.quiet, Button.move">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+
+    <Style Selector="Border.player">
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style Selector="Border.player.turn">
+      <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
+      <Setter Property="BorderThickness" Value="4,1,1,1" />
+      <Setter Property="Padding" Value="9,8,12,8" />
+    </Style>
+    <Style Selector="TextBlock.low">
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+    <Style Selector="Button.move">
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="FontFamily" Value="{StaticResource Mono}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.move.current">
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Foreground" Value="{DynamicResource Accent}" />
+    </Style>
+  </Application.Styles>
+</Application>

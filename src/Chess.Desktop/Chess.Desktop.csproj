@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <ApplicationTitle>Chess Arena</ApplicationTitle>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.2" />
+    <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.2" />
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Chess.Protocol\Chess.Protocol.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Фигуры общие с веб-клиентом. -->
+    <AvaloniaResource Include="..\Chess.Server\wwwroot\pieces.svg" Link="Assets\pieces.svg" />
+  </ItemGroup>
+
+</Project>

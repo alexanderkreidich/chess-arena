@@ -1,0 +1,36 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Chess.Desktop"
+        x:Class="Chess.Desktop.SettingsWindow"
+        Title="Настройки" Width="380" SizeToContent="Height" CanResize="False"
+        WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+  <StackPanel Margin="24" Spacing="16">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="muted">Тема</TextBlock>
+      <ComboBox Name="ThemeBox" HorizontalAlignment="Stretch">
+        <ComboBoxItem>как в системе</ComboBoxItem>
+        <ComboBoxItem>светлая</ComboBoxItem>
+        <ComboBoxItem>тёмная</ComboBoxItem>
+      </ComboBox>
+    </StackPanel>
+    <StackPanel Spacing="4">
+      <TextBlock Classes="muted">Цвета доски</TextBlock>
+      <ComboBox Name="PaletteBox" HorizontalAlignment="Stretch">
+        <ComboBox.ItemTemplate>
+          <DataTemplate DataType="local:BoardPalette">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <Rectangle Width="16" Height="16"><Rectangle.Fill><SolidColorBrush Color="{Binding Light}" /></Rectangle.Fill></Rectangle>
+                <Rectangle Width="16" Height="16"><Rectangle.Fill><SolidColorBrush Color="{Binding Dark}" /></Rectangle.Fill></Rectangle>
+              </StackPanel>
+              <TextBlock Text="{Binding Name}" />
+            </StackPanel>
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+    <CheckBox Name="LegalMovesBox">Показывать возможные ходы</CheckBox>
+    <Button Classes="accent" IsDefault="True" IsCancel="True" Click="OnClose" HorizontalAlignment="Right">Готово</Button>
+  </StackPanel>
+</Window>

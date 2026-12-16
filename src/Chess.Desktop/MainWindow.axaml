@@ -1,0 +1,34 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="using:Chess.Desktop"
+        x:Class="Chess.Desktop.MainWindow"
+        x:DataType="local:MainViewModel"
+        Title="{Binding Title}"
+        Width="1080" Height="760" MinWidth="760" MinHeight="520">
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="12,8" BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Line}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+          <Button Classes="quiet" Click="OnSettings" ToolTip.Tip="Ctrl+,">Настройки</Button>
+          <Button Classes="quiet" Click="OnHelp" ToolTip.Tip="F1">Справка</Button>
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="4">
+          <Button Classes="quiet" Command="{Binding ShowLobbyCommand}" IsVisible="{Binding Game, Converter={x:Static ObjectConverters.IsNotNull}}">← К списку партий</Button>
+          <Button Classes="quiet" Click="OnOpen" ToolTip.Tip="Ctrl+O">Открыть PGN…</Button>
+          <Button Classes="quiet" Click="OnSave" ToolTip.Tip="Ctrl+S" IsVisible="{Binding Game, Converter={x:Static ObjectConverters.IsNotNull}}">Сохранить PGN…</Button>
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <TextBlock DockPanel.Dock="Top" Classes="error" Margin="16,12,16,0" Text="{Binding Error}"
+               IsVisible="{Binding Error, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+    <ContentControl Content="{Binding Page}">
+      <ContentControl.DataTemplates>
+        <DataTemplate DataType="local:LobbyViewModel"><local:LobbyView /></DataTemplate>
+        <DataTemplate DataType="local:GameViewModel"><local:GameView /></DataTemplate>
+      </ContentControl.DataTemplates>
+    </ContentControl>
+  </DockPanel>
+</Window>

@@ -17,11 +17,29 @@ public class GameTests
     [Theory]
     [InlineData("7k/8/8/8/8/8/6p1/7K w - - 0 1", "Kxg2", EndReason.InsufficientMaterial)]
     [InlineData("7k/8/8/8/8/8/R7/7K w - - 99 90", "Ra3", EndReason.FiftyMoves)]
-    public void GameFromPositionEndsInDraw(string fen, string move, EndReason reason)
+    [InlineData("7k/8/8/8/8/7B/5bp1/7K w - - 0 1", "Kxg2", null)] // слоны на полях разного цвета
+    [InlineData("7k/8/8/8/8/8/5NpN/7K w - - 0 1", "Kxg2", null)] // два коня могут поставить мат
+    public void DrawIsFoundInPosition(string fen, string move, EndReason? reason)
     {
         var game = new ChessGame(Position.FromFen(fen));
         game.Play(San.Parse(game.Position, move));
-        Assert.Equal(new GameResult(null, reason), game.Result);
+        Assert.Equal(reason, game.Result?.Reason);
+        Assert.Null(game.Result?.Winner);
+    }
+
+    [Fact]
+    public void RepetitionIsFoundInLongCycle()
+    {
+        // Начальная позиция повторяется каждые 6 полуходов.
+        var game = new ChessGame(Position.FromFen("8/7k/8/8/8/8/8/R6K w - - 0 1"));
+        foreach (var san in "Ra2 Kg7 Ra3 Kg6 Ra1 Kh7 Ra2 Kg7 Ra3 Kg6 Ra1".Split(' '))
+        {
+            game.Play(San.Parse(game.Position, san));
+        }
+
+        Assert.Null(game.Result);
+        game.Play(San.Parse(game.Position, "Kh7"));
+        Assert.Equal(new GameResult(null, EndReason.ThreefoldRepetition), game.Result);
     }
 
     [Fact]
@@ -72,7 +90,7 @@ public class GameTests
         var parsed = Pgn.Parse(pgn);
 
         Assert.All(pgn.Split('\n'), line => Assert.True(line.Length <= 80));
-        Assert.Equal("Саша \"Гроссмейстер\"", parsed.Tags["White"]);
+        Assert.Equal("Саша 'Гроссмейстер'", parsed.Tags["White"]); // кавычки библиотека не читает
         Assert.Equal("1-0", parsed.Score);
         Assert.Equal(game.Moves.Select(move => move.San), parsed.Game.Moves.Select(move => move.San));
     }
@@ -114,7 +132,7 @@ public class GameTests
     public void BotFindsMateInOne(int level)
     {
         var position = Position.FromFen("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1");
-        Assert.True(position.Play(ChessBots.Create(level).ChooseMove(position)).IsCheckmate);
+        Assert.Equal(EndReason.Checkmate, position.Play(ChessBots.Create(level).ChooseMove(position)).Result?.Reason);
     }
 
     [Fact]

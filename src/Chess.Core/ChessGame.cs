@@ -32,9 +32,8 @@ public sealed class ChessGame(Position start)
     public void Play(Move move)
     {
         EnsureInProgress();
-        var before = Position;
-        var after = before.Play(move);
-        moves.Add(new PlayedMove(move, San.Format(before, move), after));
+        var after = Position.Play(move);
+        moves.Add(new PlayedMove(move, after.LastSan, after));
 
         // Ход в ответ на предложение ничьей — отказ.
         if (DrawOfferedBy == after.Turn)
@@ -42,7 +41,7 @@ public sealed class ChessGame(Position start)
             DrawOfferedBy = null;
         }
 
-        Result = FindResult(after);
+        Result = after.Result ?? (IsThreefoldRepetition() ? new GameResult(null, EndReason.ThreefoldRepetition) : null);
         OnChanged();
     }
 
@@ -84,22 +83,9 @@ public sealed class ChessGame(Position start)
         OnChanged();
     }
 
-    private GameResult? FindResult(Position position)
-    {
-        if (position.IsCheckmate)
-        {
-            return new GameResult(position.Turn.Opponent(), EndReason.Checkmate);
-        }
-
-        EndReason? draw =
-            position.IsStalemate ? EndReason.Stalemate
-            : position.IsInsufficientMaterial ? EndReason.InsufficientMaterial
-            : position.HalfmoveClock >= 100 ? EndReason.FiftyMoves
-            : moves.Select(move => move.After).Prepend(Start)
-                .Count(other => other.RepetitionKey == position.RepetitionKey) >= 3 ? EndReason.ThreefoldRepetition
-            : null;
-        return draw is { } reason ? new GameResult(null, reason) : null;
-    }
+    /// <summary>Повторение считаем сами: библиотека замечает его, только если оба игрока ходят туда и обратно.</summary>
+    private bool IsThreefoldRepetition() => moves.Select(move => move.After).Prepend(Start)
+        .Count(other => other.RepetitionKey == Position.RepetitionKey) >= 3;
 
     private void EnsureInProgress()
     {

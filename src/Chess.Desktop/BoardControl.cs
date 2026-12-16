@@ -102,7 +102,7 @@ public sealed class BoardControl : Control
     {
         var light = new SolidColorBrush(Palette.Light);
         var dark = new SolidColorBrush(Palette.Dark);
-        var check = Position.IsCheck ? Position.Pieces().First(item => item.Piece is King && item.Piece.Color == Position.Turn).Square : (Square?)null;
+        var check = Position.IsCheck ? Position.Pieces().First(item => item.Piece == new Piece(PieceType.King, Position.Turn)).Square : (Square?)null;
         foreach (var square in Square.All)
         {
             var bounds = SquareBounds(square);

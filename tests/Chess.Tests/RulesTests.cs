@@ -27,6 +27,7 @@ public class RulesTests
     [Theory]
     [InlineData("")]
     [InlineData("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP w KQkq - 0 1")] // нет горизонтали
+    [InlineData("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNpR w KQkq - 0 1")] // 9 фигур на горизонтали
     [InlineData("8/8/8/8/8/8/8/4K3 w - - 0 1")] // нет короля
     [InlineData("4k3/8/8/8/8/8/4R3/4K3 w - - 0 1")] // чужой король уже под шахом
     [InlineData("4k2P/8/8/8/8/8/8/4K3 w - - 0 1")] // пешка на последней горизонтали

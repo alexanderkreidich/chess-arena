@@ -28,7 +28,7 @@ public sealed class GameStore
     public Seat Create(Player player, CreateGameRequest request)
     {
         var start = request.Fen is null ? Position.Initial : Position.FromFen(request.Fen);
-        if (start.LegalMoves.Count == 0 || start.IsInsufficientMaterial)
+        if (start.Result is not null)
         {
             throw new ChessException("В этой позиции партия уже закончена.");
         }

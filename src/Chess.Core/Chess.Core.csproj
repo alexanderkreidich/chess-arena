@@ -1,1 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk" />
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <!-- Правила шахмат. Наружу библиотека не видна: её типы Chess.Position и Chess.Move заслонили бы наши. -->
+    <PackageReference Include="Gera.Chess" Version="1.2.0" PrivateAssets="compile" />
+  </ItemGroup>
+
+</Project>

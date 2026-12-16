@@ -81,7 +81,7 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 
 | Папка | Содержимое |
 |---|---|
-| `src/Chess.Core` | правила, нотация, часы и боты: библиотека без зависимостей |
+| `src/Chess.Core` | партия, часы и боты; правила шахмат считает библиотека [Gera.Chess](https://github.com/Geras1mleo/Chess) (MIT) |
 | `src/Chess.Protocol` | типы данных API и HTTP-клиент для C# |
 | `src/Chess.Server` | сервер; партии хранит в `src/Chess.Server/data` |
 | `docs/design.md` | устройство проекта и принятые решения |

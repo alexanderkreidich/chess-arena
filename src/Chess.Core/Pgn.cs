@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Chess.Core;
@@ -9,122 +8,82 @@ public sealed record PgnGame(IReadOnlyDictionary<string, string> Tags, ChessGame
 /// <summary>Чтение и запись партий в формате PGN.</summary>
 public static partial class Pgn
 {
-    private const int LineLength = 80;
-
     /// <param name="score">Счёт, если он известен помимо ходов: например, соперник сдался.</param>
     public static string Write(ChessGame game, string white, string black, DateTimeOffset date, string? score = null)
     {
         score ??= game.Result?.ToScore() ?? "*";
-        var text = new StringBuilder();
-        void Tag(string name, string value) =>
-            text.Append($"[{name} \"{value.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"]\n");
-
-        Tag("Event", "Chess Arena");
-        Tag("Site", "?");
-        Tag("Date", $"{date:yyyy.MM.dd}");
-        Tag("Round", "-");
-        Tag("White", white);
-        Tag("Black", black);
-        Tag("Result", score);
-        if (game.Start.ToFen() != Position.Initial.ToFen())
+        var start = game.Start;
+        var tags = new List<(string Name, string Value)>
         {
-            Tag("SetUp", "1");
-            Tag("FEN", game.Start.ToFen());
+            ("Event", "Chess Arena"), ("Site", "?"), ("Date", $"{date:yyyy.MM.dd}"), ("Round", "-"),
+            ("White", white), ("Black", black), ("Result", score),
+        };
+        if (start.ToFen() != Position.Initial.ToFen())
+        {
+            tags.AddRange([("SetUp", "1"), ("FEN", start.ToFen())]);
         }
 
-        text.Append('\n');
-        var column = 0;
-        foreach (var token in NumberedMoves(game.Start, game.Moves.Select(move => move.San)).Append(score))
-        {
-            if (column > 0)
-            {
-                var wraps = column + 1 + token.Length > LineLength;
-                text.Append(wraps ? '\n' : ' ');
-                column = wraps ? 0 : column + 1;
-            }
+        var firstPly = start.FullmoveNumber * 2 + (int)start.Turn;
+        var moves = game.Moves.Select((move, i) =>
+            (firstPly + i) % 2 == 0 ? $"{(firstPly + i) / 2}. {move.San}"
+            : i == 0 ? $"{firstPly / 2}... {move.San}"
+            : move.San);
 
-            text.Append(token);
-            column += token.Length;
-        }
-
-        return text.Append('\n').ToString();
+        // Кавычки внутри значения библиотека при чтении не понимает.
+        return string.Concat(tags.Select(tag => $"[{tag.Name} \"{tag.Value.Replace('"', '\'')}\"]\n"))
+            + "\n" + LinePattern().Replace(string.Join(' ', moves.Append(score)), "$1\n");
     }
 
     /// <summary>Читает первую партию файла. Комментарии и варианты пропускаются.</summary>
     public static PgnGame Parse(string text)
     {
-        var tags = new Dictionary<string, string>();
-        foreach (Match tag in TagPattern().Matches(text))
+        text = VariationPattern().Replace(CommentPattern().Replace(text, " "), " ");
+        ChessBoard board;
+        try
         {
-            if (!tags.TryAdd(tag.Groups[1].Value, UnescapePattern().Replace(tag.Groups[2].Value, "$1")))
-            {
-                // Повтор тега — началась следующая партия.
-                text = text[..tag.Index];
-                break;
-            }
+            board = ChessBoard.LoadFromPgn(FirstGamePattern().Match(text).Value);
+        }
+        catch (ChessSanNotFoundException e)
+        {
+            throw new ChessException($"Ход «{e.SanMove}» невозможен.");
+        }
+        catch (Exception e)
+        {
+            // Как и с FEN: тип исключения на испорченном файле предсказать нельзя.
+            throw new ChessException($"Файл PGN не разобран: {e.Message}");
         }
 
-        var game = new ChessGame(tags.TryGetValue("FEN", out var fen) ? Position.FromFen(fen) : Position.Initial);
-        var movetext = CommentPattern().Replace(TagPattern().Replace(text, " "), " ");
-        var depth = 0;
-        foreach (Match match in TokenPattern().Matches(movetext))
+        var game = new ChessGame(board.Headers.TryGetValue("FEN", out var fen) ? Position.FromFen(fen) : Position.Initial);
+        foreach (var move in board.ExecutedMoves)
         {
-            var token = match.Value;
-            if (token is "(" or ")")
-            {
-                depth += token == "(" ? 1 : -1;
-            }
-            else if (token is "1-0" or "0-1" or "1/2-1/2" or "*")
-            {
-                if (depth == 0)
-                {
-                    return new PgnGame(tags, game, token);
-                }
-            }
-            else if (depth == 0 && token[0] != '$')
-            {
-                game.Play(San.Parse(game.Position, token));
-            }
+            game.Play(game.Position.ParseSan(move.San!.TrimEnd('$')));
         }
 
-        return tags.Count == 0 && game.Moves.Count == 0
-            ? throw new ChessException("В файле нет партии PGN.")
-            : new PgnGame(tags, game, tags.GetValueOrDefault("Result", "*"));
+        if (board.Headers.Count == 0 && game.Moves.Count == 0)
+        {
+            throw new ChessException("В файле нет партии PGN.");
+        }
+
+        var score = board.EndGame is not { } end ? board.Headers.GetValueOrDefault("Result", "*")
+            : end.WonSide is null ? "1/2-1/2"
+            : end.WonSide == Chess.PieceColor.White ? "1-0"
+            : "0-1";
+        return new PgnGame(board.Headers, game, score);
     }
 
-    /// <summary>Расставляет номера: <c>1.</c>, <c>e4</c>, <c>e5</c>, <c>2.</c>…</summary>
-    private static IEnumerable<string> NumberedMoves(Position start, IEnumerable<string> moves)
-    {
-        var (number, turn) = (start.FullmoveNumber, start.Turn);
-        var isFirst = true;
-        foreach (var san in moves)
-        {
-            if (turn == PieceColor.White)
-            {
-                yield return $"{number}.";
-            }
-            else if (isFirst)
-            {
-                yield return $"{number}...";
-            }
+    /// <summary>Строка не длиннее 80 знаков вместе с пробелом или концом текста после неё.</summary>
+    [GeneratedRegex("(.{1,80})(?: |$)")]
+    private static partial Regex LinePattern();
 
-            yield return san;
-            number += turn == PieceColor.Black ? 1 : 0;
-            turn = turn.Opponent();
-            isFirst = false;
-        }
-    }
-
-    [GeneratedRegex("""^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]""", RegexOptions.Multiline)]
-    private static partial Regex TagPattern();
-
-    [GeneratedRegex("""\\(.)""")]
-    private static partial Regex UnescapePattern();
-
-    [GeneratedRegex("""\{[^}]*\}|;[^\n]*""")]
+    /// <summary>Комментарии в скобках и до конца строки, а также оценки ходов вида <c>$1</c>.</summary>
+    [GeneratedRegex("""\{[^}]*\}|(?<!^\[.*);.*$|\$\d+""", RegexOptions.Multiline)]
     private static partial Regex CommentPattern();
 
-    /// <summary>Номера ходов вида «12.» и «12...» не попадают ни в одну ветку и пропускаются.</summary>
-    [GeneratedRegex("""[()*]|1-0|0-1|1/2-1/2|\$\d+|(?:[KQRBNa-h]|O-O|0-0)[^\s()]*""")]
-    private static partial Regex TokenPattern();
+    /// <summary>Варианты в круглых скобках, в том числе вложенные: библиотека понимает только один уровень.</summary>
+    [GeneratedRegex("""\((?>[^()]+|(?<open>\()|(?<-open>\)))*(?(open)(?!))\)""")]
+    private static partial Regex VariationPattern();
+
+    /// <summary>Теги и ходы до тегов следующей партии.</summary>
+    [GeneratedRegex("""\A\s*(?:\[.*\]\s*)*[^\[]*""")]
+    private static partial Regex FirstGamePattern();
 }

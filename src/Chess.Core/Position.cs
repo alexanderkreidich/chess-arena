@@ -1,65 +1,61 @@
-using System.Text;
-
 namespace Chess.Core;
 
-[Flags]
-public enum CastlingRights
-{
-    None = 0,
-    WhiteKingSide = 1,
-    WhiteQueenSide = 2,
-    BlackKingSide = 4,
-    BlackQueenSide = 8,
-}
-
-/// <summary>Позиция на доске. Неизменяема: ход создаёт новую позицию.</summary>
+/// <summary>
+/// Позиция на доске. Неизменяема: ход создаёт новую позицию.
+/// Правила считает библиотека Gera.Chess, здесь — только перевод на наши типы и то, чего в ней нет.
+/// </summary>
 public sealed class Position
 {
-    private const string InitialFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-    private const string CastlingLetters = "KQkq";
-
-    private readonly Piece?[] board;
+    private readonly ChessBoard board;
+    private readonly string[] fen;
     private readonly Lazy<IReadOnlyList<Move>> legalMoves;
 
-    private Position(
-        Piece?[] board, PieceColor turn, CastlingRights castling, Square? enPassant, int halfmoveClock, int fullmoveNumber)
+    private Position(ChessBoard board)
     {
         this.board = board;
-        Turn = turn;
-        Castling = castling;
-        EnPassant = enPassant;
-        HalfmoveClock = halfmoveClock;
-        FullmoveNumber = fullmoveNumber;
-        legalMoves = new(() => [.. PseudoLegalMoves().Where(move => !Apply(move).IsKingAttacked(Turn))]);
+        fen = board.ToFen().Split(' ');
+        legalMoves = new(() =>
+        [
+            .. Pieces()
+                .Where(item => item.Piece.Color == Turn)
+                .SelectMany(item => board.Moves(new Chess.Position($"{item.Square}"), generateSan: false))
+                .Select(FromLibrary),
+        ]);
     }
 
-    public static Position Initial { get; } = FromFen(InitialFen);
+    public static Position Initial { get; } = FromFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 
     /// <summary>Чей ход.</summary>
-    public PieceColor Turn { get; }
+    public PieceColor Turn => FromLibrary(board.Turn);
 
-    public CastlingRights Castling { get; }
+    public int FullmoveNumber => int.Parse(fen[5]);
 
-    /// <summary>Поле, которое пешка только что перепрыгнула двойным ходом.</summary>
-    public Square? EnPassant { get; }
-
-    /// <summary>Полуходы без взятий и движения пешек — для правила 50 ходов.</summary>
-    public int HalfmoveClock { get; }
-
-    public int FullmoveNumber { get; }
-
-    public Piece? this[Square square] => board[square.Index];
+    public Piece? this[Square square] =>
+        board[square.File, square.Rank] is { } piece ? Piece.FromSymbol(piece.ToFenChar()) : null;
 
     public IReadOnlyList<Move> LegalMoves => legalMoves.Value;
 
-    public bool IsCheck => IsKingAttacked(Turn);
+    public bool IsCheck => IsKingChecked(Turn);
 
-    public bool IsCheckmate => LegalMoves.Count == 0 && IsCheck;
+    /// <summary>Итог, который виден по самой позиции: мат, пат, нехватка фигур или правило 50 ходов.</summary>
+    public GameResult? Result =>
+        board.EndGame is { WonSide: { } winner } ? new GameResult(FromLibrary(winner), EndReason.Checkmate)
+        : board.IsEndGame ? new GameResult(null, EndReason.Stalemate)
+        : IsInsufficientMaterial ? new GameResult(null, EndReason.InsufficientMaterial)
+        : int.Parse(fen[4]) >= 100 ? new GameResult(null, EndReason.FiftyMoves)
+        : null;
 
-    public bool IsStalemate => LegalMoves.Count == 0 && !IsCheck;
+    /// <summary>Позиции с одинаковым ключом считаются повторением.</summary>
+    public string RepetitionKey => string.Join(' ', ToFen().Split(' ').Take(4));
 
-    /// <summary>Мат невозможен ни при какой игре: короли с одной лёгкой фигурой или со слонами на полях одного цвета.</summary>
-    public bool IsInsufficientMaterial
+    /// <summary>Запись хода, который привёл к этой позиции. Пат библиотека помечает знаком «$», в обычной записи его нет.</summary>
+    internal string LastSan => board.ExecutedMoves[^1].San!.TrimEnd('$');
+
+    /// <summary>
+    /// Мат невозможен ни при какой игре: короли с одной лёгкой фигурой или со слонами на полях одного цвета.
+    /// Библиотека считает ничьей и двух коней против короля, а по правилам ФИДЕ такая партия продолжается.
+    /// </summary>
+    private bool IsInsufficientMaterial
     {
         get
         {
@@ -70,269 +66,98 @@ public sealed class Position
         }
     }
 
-    /// <summary>Позиции с одинаковым ключом считаются повторением.</summary>
-    public string RepetitionKey => string.Join(' ', ToFen().Split(' ').Take(4));
-
-    public IEnumerable<(Square Square, Piece Piece)> Pieces()
-    {
-        foreach (var square in Square.All)
-        {
-            if (this[square] is { } piece)
-            {
-                yield return (square, piece);
-            }
-        }
-    }
-
-    public bool IsAttacked(Square square, PieceColor by)
-    {
-        for (var i = 0; i < 64; i++)
-        {
-            if (board[i] is { } piece && piece.Color == by && piece.Attacks(this, Square.All[i], square))
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
+    public IEnumerable<(Square Square, Piece Piece)> Pieces() =>
+        from square in Square.All
+        let piece = this[square]
+        where piece is not null
+        select (square, piece);
 
     /// <summary>Делает ход или бросает <see cref="ChessException"/>, если он не по правилам.</summary>
-    public Position Play(Move move) =>
-        LegalMoves.Contains(move) ? Apply(move) : throw new ChessException($"Ход {move} невозможен.");
+    public Position Play(Move move)
+    {
+        if (!LegalMoves.Contains(move))
+        {
+            throw new ChessException($"Ход {move} невозможен.");
+        }
+
+        var next = ChessBoard.LoadFromFen(string.Join(' ', fen));
+        var promotion = move.Promotion is null ? "" : $" - ={$"{move}"[^1]}";
+        next.Move(new Chess.Move($"{{{move.From} - {move.To}{promotion}}}"));
+        return new Position(next);
+    }
 
     public static Position FromFen(string fen)
     {
         var fields = fen.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (fields.Length is not (4 or 6))
+        if (fields.Length == 4)
         {
-            throw new ChessException("В FEN должно быть 6 полей (счётчики ходов можно опустить).");
+            fields = [.. fields, "0", "1"];
         }
 
-        var board = ParseBoard(fields[0]);
-        var turn = fields[1] switch
+        ChessBoard board;
+        try
         {
-            "w" => PieceColor.White,
-            "b" => PieceColor.Black,
-            _ => throw new ChessException("Очередь хода в FEN: w или b."),
-        };
-        var castling = ParseCastling(fields[2], board);
-        var enPassant = fields[3] == "-" ? (Square?)null : ParseEnPassant(fields[3], board, turn);
-        var (halfmoves, fullmoves) = (0, 1);
-        if (fields.Length == 6
-            && (!int.TryParse(fields[4], out halfmoves) || !int.TryParse(fields[5], out fullmoves)
-                || halfmoves < 0 || fullmoves < 1))
+            board = ChessBoard.LoadFromFen(string.Join(' ', fields));
+        }
+        catch (Exception)
         {
-            throw new ChessException("Неверные счётчики ходов в FEN.");
+            // На испорченной записи библиотека бросает что угодно, вплоть до выхода за границы массива.
+            throw new ChessException($"Неверная запись FEN: «{fen}».");
         }
 
-        var position = new Position(board, turn, castling, enPassant, halfmoves, fullmoves);
-        return position.IsKingAttacked(turn.Opponent())
-            ? throw new ChessException("Король под шахом, а ход соперника.")
-            : position;
+        // Библиотека проверяет только форму записи, а на невозможной позиции может упасть уже посреди партии.
+        var position = new Position(board);
+        var problem =
+            position.fen[0] != fields[0] ? "в каждой горизонтали должно быть 8 полей"
+            : position.Pieces().Any(item => item is { Piece.Type: PieceType.Pawn, Square.Rank: 0 or 7 }) ? "пешка на крайней горизонтали"
+            : position.IsKingChecked(position.Turn.Opponent()) ? "король под шахом, а ход соперника"
+            : !fields[2].Where(char.IsLetter).All(position.HasCastlingPieces) ? "для рокировки король и ладья должны стоять на своих местах"
+            : null;
+        return problem is null ? position : throw new ChessException($"Неверная позиция FEN: {problem}.");
     }
 
     public string ToFen()
     {
-        var text = new StringBuilder();
-        for (var rank = 7; rank >= 0; rank--)
-        {
-            var empty = 0;
-            for (var file = 0; file < 8; file++)
-            {
-                if (this[new Square(file, rank)] is not { } piece)
-                {
-                    empty++;
-                    continue;
-                }
-
-                if (empty > 0)
-                {
-                    text.Append(empty);
-                    empty = 0;
-                }
-
-                text.Append(piece.Symbol);
-            }
-
-            if (empty > 0)
-            {
-                text.Append(empty);
-            }
-
-            text.Append(rank > 0 ? '/' : ' ');
-        }
-
-        text.Append(Turn == PieceColor.White ? "w " : "b ");
-        text.Append(Castling == CastlingRights.None
-            ? "-"
-            : string.Concat(CastlingLetters.Where((_, i) => Castling.HasFlag((CastlingRights)(1 << i)))));
-
         // Поле взятия на проходе пишем, только если такое взятие действительно возможно: от этого зависит повторение позиций.
-        var canCapture = LegalMoves.Any(move => move.To == EnPassant && this[move.From] is Pawn);
-        text.Append(canCapture ? $" {EnPassant}" : " -");
-        return text.Append($" {HalfmoveClock} {FullmoveNumber}").ToString();
+        var canCapture = LegalMoves.Any(move => $"{move.To}" == fen[3] && this[move.From]!.Type == PieceType.Pawn);
+        return string.Join(' ', [.. fen[..3], canCapture ? fen[3] : "-", .. fen[4..]]);
     }
 
     public override string ToString() => ToFen();
 
-    internal bool CanCastle(PieceColor color, bool kingSide)
+    /// <exception cref="ChessException">Такой записи нет среди возможных ходов.</exception>
+    internal Move ParseSan(string san)
     {
-        if (!Castling.HasFlag(RightFor(color, kingSide)) || IsCheck)
+        try
         {
-            return false;
+            return FromLibrary(board.ParseFromSan(san));
         }
-
-        var rank = HomeRank(color);
-        var between = kingSide ? new[] { 5, 6 } : [3, 2, 1];
-        return between.All(file => this[new Square(file, rank)] is null)
-            && !IsAttacked(new Square(between[0], rank), color.Opponent());
+        catch (ChessSanTooAmbiguousException)
+        {
+            throw new ChessException($"Ход «{san}» неоднозначен.");
+        }
+        catch (Chess.ChessException)
+        {
+            throw new ChessException($"Ход «{san}» невозможен.");
+        }
     }
 
-    /// <summary>Делает ход без проверки правил.</summary>
-    internal Position Apply(Move move)
+    private bool IsKingChecked(PieceColor color) =>
+        color == PieceColor.White ? board.WhiteKingChecked : board.BlackKingChecked;
+
+    private bool HasCastlingPieces(char right)
     {
-        var next = (Piece?[])board.Clone();
-        var piece = this[move.From]!;
-        var isCapture = this[move.To] is not null;
-        Square? enPassant = null;
-
-        next[move.From.Index] = null;
-        next[move.To.Index] = move.Promotion is { } type ? Piece.Create(type, Turn) : piece;
-
-        if (piece is Pawn)
-        {
-            if (move.To == EnPassant)
-            {
-                next[new Square(move.To.File, move.From.Rank).Index] = null;
-            }
-            else if (Math.Abs(move.To.Rank - move.From.Rank) == 2)
-            {
-                enPassant = move.From with { Rank = (move.From.Rank + move.To.Rank) / 2 };
-            }
-        }
-        else if (piece is King && Math.Abs(move.To.File - move.From.File) == 2)
-        {
-            var (rookFrom, rookTo) = move.To.File == 6 ? (7, 5) : (0, 3);
-            next[move.To.Rank * 8 + rookTo] = next[move.To.Rank * 8 + rookFrom];
-            next[move.To.Rank * 8 + rookFrom] = null;
-        }
-
-        return new Position(
-            next,
-            Turn.Opponent(),
-            Castling & ~(RightsLostAt(move.From) | RightsLostAt(move.To)),
-            enPassant,
-            piece is Pawn || isCapture ? 0 : HalfmoveClock + 1,
-            FullmoveNumber + (Turn == PieceColor.Black ? 1 : 0));
+        var (color, rank) = char.IsUpper(right) ? (PieceColor.White, 0) : (PieceColor.Black, 7);
+        var rookFile = char.ToUpperInvariant(right) == 'K' ? 7 : 0;
+        return this[new Square(4, rank)] == new Piece(PieceType.King, color)
+            && this[new Square(rookFile, rank)] == new Piece(PieceType.Rook, color);
     }
 
-    private IEnumerable<Move> PseudoLegalMoves() => Pieces()
-        .Where(item => item.Piece.Color == Turn)
-        .SelectMany(item => item.Piece.PseudoLegalMoves(this, item.Square));
+    private static PieceColor FromLibrary(Chess.PieceColor color) =>
+        color == Chess.PieceColor.White ? PieceColor.White : PieceColor.Black;
 
-    private bool IsKingAttacked(PieceColor color)
-    {
-        var king = Array.FindIndex(board, piece => piece is King && piece.Color == color);
-        return IsAttacked(Square.All[king], color.Opponent());
-    }
-
-    private static int HomeRank(PieceColor color) => color == PieceColor.White ? 0 : 7;
-
-    private static CastlingRights RightFor(PieceColor color, bool kingSide) => (color, kingSide) switch
-    {
-        (PieceColor.White, true) => CastlingRights.WhiteKingSide,
-        (PieceColor.White, false) => CastlingRights.WhiteQueenSide,
-        (_, true) => CastlingRights.BlackKingSide,
-        _ => CastlingRights.BlackQueenSide,
-    };
-
-    /// <summary>Права на рокировку, которые пропадают, когда с поля уходят или на нём бьют.</summary>
-    private static CastlingRights RightsLostAt(Square square) => (square.File, square.Rank) switch
-    {
-        (4, 0) => CastlingRights.WhiteKingSide | CastlingRights.WhiteQueenSide,
-        (7, 0) => CastlingRights.WhiteKingSide,
-        (0, 0) => CastlingRights.WhiteQueenSide,
-        (4, 7) => CastlingRights.BlackKingSide | CastlingRights.BlackQueenSide,
-        (7, 7) => CastlingRights.BlackKingSide,
-        (0, 7) => CastlingRights.BlackQueenSide,
-        _ => CastlingRights.None,
-    };
-
-    private static Piece?[] ParseBoard(string text)
-    {
-        var board = new Piece?[64];
-        var ranks = text.Split('/');
-        if (ranks.Length != 8)
-        {
-            throw new ChessException("В FEN должно быть 8 горизонталей.");
-        }
-
-        for (var i = 0; i < 8; i++)
-        {
-            var (rank, file) = (7 - i, 0);
-            foreach (var symbol in ranks[i])
-            {
-                if (symbol is >= '1' and <= '8')
-                {
-                    file += symbol - '0';
-                    continue;
-                }
-
-                var piece = Piece.FromSymbol(symbol) ?? throw new ChessException($"Неизвестная фигура в FEN: «{symbol}».");
-                if (file > 7 || (piece is Pawn && rank is 0 or 7))
-                {
-                    throw new ChessException($"Неверная горизонталь в FEN: «{ranks[i]}».");
-                }
-
-                board[rank * 8 + file++] = piece;
-            }
-
-            if (file != 8)
-            {
-                throw new ChessException($"В горизонтали FEN «{ranks[i]}» не 8 полей.");
-            }
-        }
-
-        return board.Count(piece => piece is King { Color: PieceColor.White }) == 1
-            && board.Count(piece => piece is King { Color: PieceColor.Black }) == 1
-            ? board
-            : throw new ChessException("У каждой стороны должен быть ровно один король.");
-    }
-
-    private static CastlingRights ParseCastling(string text, Piece?[] board)
-    {
-        var rights = CastlingRights.None;
-        foreach (var letter in text == "-" ? "" : text)
-        {
-            var index = CastlingLetters.IndexOf(letter);
-            if (index < 0)
-            {
-                throw new ChessException($"Неверные права на рокировку в FEN: «{text}».");
-            }
-
-            var (color, rookFile) = (index < 2 ? PieceColor.White : PieceColor.Black, index % 2 == 0 ? 7 : 0);
-            var home = HomeRank(color) * 8;
-            if (board[home + 4] is not King king || king.Color != color
-                || board[home + rookFile] is not Rook rook || rook.Color != color)
-            {
-                throw new ChessException("Рокировка в FEN невозможна: король или ладья не на месте.");
-            }
-
-            rights |= (CastlingRights)(1 << index);
-        }
-
-        return rights;
-    }
-
-    private static Square ParseEnPassant(string text, Piece?[] board, PieceColor turn)
-    {
-        var square = Square.Parse(text);
-        var (rank, pawnRank) = turn == PieceColor.White ? (5, 4) : (2, 3);
-        return square.Rank == rank
-            && board[square.Index] is null
-            && board[pawnRank * 8 + square.File] is Pawn pawn && pawn.Color != turn
-            ? square
-            : throw new ChessException($"Взятие на проходе на поле {text} невозможно.");
-    }
+    private static Move FromLibrary(Chess.Move move) =>
+        Move.TryParse($"{move.OriginalPosition}{move.NewPosition}{move.Promotion?.Type.AsChar}", out var result)
+            ? result
+            : throw new InvalidOperationException($"Библиотека вернула непонятный ход: {move}.");
 }

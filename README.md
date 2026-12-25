@@ -71,8 +71,6 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 
 ## Демонстрация и тесты
 
-- [demo/chess-arena.ipynb](demo/chess-arena.ipynb) — запуск сервера, партия через командную строку и боты.
-  Открывается в VS Code или так: `uvx --from jupyterlab jupyter-lab demo/chess-arena.ipynb`.
 - [demo/opera-game.pgn](demo/opera-game.pgn) — запись партии, чтобы открыть её в графическом клиенте.
 - `dotnet test` — правила, сервер и графический клиент.
 

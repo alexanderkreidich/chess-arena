@@ -73,6 +73,8 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 
 ## Демонстрация и тесты
 
+- [docs/walkthrough.ipynb](docs/walkthrough.ipynb) — рассказ о проекте: партия окна с терминалом, перезапуск сервера и путь
+  одного хода в коде. Запуск: `uvx --from jupyterlab jupyter-lab docs/walkthrough.ipynb`.
 - [demo/chess-arena.ipynb](demo/chess-arena.ipynb) — запуск сервера, партия через командную строку, боты и свой клиент.
   Открывается в VS Code или так: `uvx --from jupyterlab jupyter-lab demo/chess-arena.ipynb`.
 - [demo/opera-game.pgn](demo/opera-game.pgn) — запись партии, чтобы открыть её в графическом клиенте.

@@ -17,8 +17,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Фигуры общие с веб-клиентом. -->
-    <AvaloniaResource Include="..\Chess.Server\wwwroot\pieces.svg" Link="Assets\pieces.svg" />
+    <AvaloniaResource Include="Assets\pieces.svg" />
   </ItemGroup>
 
 </Project>

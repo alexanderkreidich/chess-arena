@@ -1,7 +1,7 @@
 # Chess Arena
 
 Игровой API-сервер для шахмат по сети. Сервер хранит партии и знает правила, а играть можно из любого клиента:
-графического, консольного, браузера или своего собственного на любом языке. Все они играют друг с другом.
+графического, консольного или своего собственного на любом языке. Все они играют друг с другом.
 
 ![Графический клиент](docs/desktop.png)
 
@@ -11,7 +11,7 @@
 VS Code.
 
 ```sh
-dotnet run --project src/Chess.Server     # сервер и веб-клиент: http://localhost:5080
+dotnet run --project src/Chess.Server     # сервер: http://localhost:5080
 dotnet run --project src/Chess.Desktop    # графический клиент
 dotnet run --project src/Chess.Cli -- play --color white --time 5+3    # консольный клиент
 ```
@@ -32,8 +32,6 @@ dotnet run --project src/Chess.Cli -- list --server http://192.168.1.10:5080
 |---|---|
 | Графический, `src/Chess.Desktop` | мышь и перетаскивание, просмотр ходов, бот, PGN и FEN, темы и цвета доски |
 | Консольный, `src/Chess.Cli` | игра и просмотр в терминале, отдельные команды для скриптов, бот |
-| Веб, `src/Chess.Server/wwwroot` | игра в браузере, в том числе с телефона; чистый JS без библиотек |
-| Пример на Python, `demo/mini_client.py` | бот в 50 строк: с него удобно начать свой клиент |
 
 Во всех клиентах F1 открывает справку. Параметры командной строки:
 
@@ -75,7 +73,7 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 
 - [docs/walkthrough.ipynb](docs/walkthrough.ipynb) — рассказ о проекте: партия окна с терминалом, перезапуск сервера и путь
   одного хода в коде. Запуск: `uvx --from jupyterlab jupyter-lab docs/walkthrough.ipynb`.
-- [demo/chess-arena.ipynb](demo/chess-arena.ipynb) — запуск сервера, партия через командную строку, боты и свой клиент.
+- [demo/chess-arena.ipynb](demo/chess-arena.ipynb) — запуск сервера, партия через командную строку и боты.
   Открывается в VS Code или так: `uvx --from jupyterlab jupyter-lab demo/chess-arena.ipynb`.
 - [demo/opera-game.pgn](demo/opera-game.pgn) — запись партии, чтобы открыть её в графическом клиенте.
 - `dotnet test` — правила, сервер и графический клиент.

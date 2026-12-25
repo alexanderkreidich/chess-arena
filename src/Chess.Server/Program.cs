@@ -30,7 +30,6 @@ app.UseExceptionHandler(new ExceptionHandlerOptions
     SuppressDiagnosticsCallback = context => context.Exception is ApiException or ChessException or BadHttpRequestException,
 });
 app.UseStatusCodePages();
-app.UseFileServer();
 app.UseCors();
 app.MapOpenApi();
 

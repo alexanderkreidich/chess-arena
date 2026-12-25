@@ -7,7 +7,7 @@
 
   <StackPanel Margin="24" Spacing="12">
     <TextBlock Classes="h1">Как играть</TextBlock>
-    <TextBlock TextWrapping="Wrap">Создайте партию и скажите сопернику её код или выберите бота. Соперник может играть из этой программы, из браузера, из консоли или из своего клиента.</TextBlock>
+    <TextBlock TextWrapping="Wrap">Создайте партию и скажите сопернику её код или выберите бота. Соперник может играть из этой программы, из консоли или из своего клиента.</TextBlock>
     <TextBlock TextWrapping="Wrap">Перетащите фигуру или нажмите на неё, а потом на поле.</TextBlock>
 
     <TextBlock Classes="h1" Margin="0,8,0,0">Клавиши</TextBlock>

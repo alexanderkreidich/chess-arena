@@ -1,3 +1,5 @@
+extern alias server;
+
 using Chess.Sdk;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -7,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Chess.Tests;
 
 /// <summary>Настоящий сервер на свободном порту. Данные — во временной папке, её можно передать следующему серверу.</summary>
-public sealed class TestServer : WebApplicationFactory<Program>
+public sealed class TestServer : WebApplicationFactory<server::Program>
 {
     private readonly TimeProvider time;
 

@@ -1,7 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
-    <ProjectReference Include="..\Chess.Protocol\Chess.Protocol.csproj" />
+    <!-- Форматы сообщений задаёт сервер. Берём только этот файл, чтобы ASP.NET не попал в клиенты. -->
+    <Compile Include="..\Chess.Server\Messages.cs" Link="Messages.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Chess.Core\Chess.Core.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <!-- Описания полей и методов попадают в OpenAPI. CS1591: комментарий нужен не везде. -->
+    <!-- Описания полей и методов попадают в OpenAPI. CS1573 и CS1591: комментарий нужен не везде. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <NoWarn>$(NoWarn);CS1573;CS1591</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
@@ -11,7 +11,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Chess.Protocol\Chess.Protocol.csproj" />
+    <ProjectReference Include="..\Chess.Core\Chess.Core.csproj" />
   </ItemGroup>
 
 </Project>

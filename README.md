@@ -83,9 +83,8 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 | Папка | Содержимое |
 |---|---|
 | `src/Chess.Core` | партия, часы и боты; правила шахмат считает библиотека [Gera.Chess](https://github.com/Geras1mleo/Chess) (MIT) |
-| `src/Chess.Protocol` | форматы запросов и ответов, общие для сервера и SDK |
 | `src/Chess.Sdk` | необязательный SDK для клиентов на C#; на нём сделаны графический и консольный клиенты |
-| `src/Chess.Server` | сервер; партии хранит в `src/Chess.Server/data` |
+| `src/Chess.Server` | сервер и форматы его сообщений (`Messages.cs`); партии хранит в `src/Chess.Server/data` |
 | `docs/design.md` | устройство проекта и принятые решения |
 
 Настройки клиентов лежат в папке `ChessArena` внутри папки настроек пользователя: `%APPDATA%` в Windows,

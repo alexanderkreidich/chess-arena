@@ -23,7 +23,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Chess.Desktop\Chess.Desktop.csproj" />
-    <ProjectReference Include="..\..\src\Chess.Server\Chess.Server.csproj" />
+    <!-- Форматы сообщений есть и в сервере, и в SDK. Псевдоним оставляет тестам те, что в SDK. -->
+    <ProjectReference Include="..\..\src\Chess.Server\Chess.Server.csproj" Aliases="server" />
   </ItemGroup>
 
 </Project>

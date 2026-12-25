@@ -10,6 +10,7 @@ using Avalonia.VisualTree;
 using Chess.Core;
 using Chess.Desktop;
 using Chess.Protocol;
+using Chess.Sdk;
 using Chess.Tests;
 
 [assembly: AvaloniaTestApplication(typeof(DesktopTestApp))]

@@ -7,6 +7,7 @@ using Chess.Cli;
 using Chess.Core;
 using Chess.Core.Bots;
 using Chess.Protocol;
+using Chess.Sdk;
 
 Console.OutputEncoding = Encoding.UTF8;
 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo("ru");

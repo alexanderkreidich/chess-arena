@@ -1,5 +1,6 @@
 using Chess.Core.Bots;
 using Chess.Protocol;
+using Chess.Sdk;
 
 namespace Chess.Cli;
 

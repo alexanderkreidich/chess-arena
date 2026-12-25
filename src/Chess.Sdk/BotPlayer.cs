@@ -1,8 +1,9 @@
 using System.Net;
 using Chess.Core;
 using Chess.Core.Bots;
+using Chess.Protocol;
 
-namespace Chess.Protocol;
+namespace Chess.Sdk;
 
 /// <summary>Сажает бота за доску. Для сервера это такой же клиент, как человек.</summary>
 public sealed class BotPlayer(IChessClient client, IChessBot bot)

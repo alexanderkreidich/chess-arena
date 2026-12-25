@@ -47,14 +47,15 @@ chess play | join | watch | list | create | show | move | resign | pgn | bot | c
 ## Свой клиент
 
 Хватит HTTP и JSON, правила шахмат знать не нужно: сервер присылает список возможных ходов. Всё описано в
-[docs/protocol.md](docs/protocol.md). Для клиентов на C# есть готовая библиотека `src/Chess.Protocol`. Вот бот целиком:
-сохраните его в корне репозитория как `bot.cs` и запустите командой `dotnet run bot.cs`.
+[docs/protocol.md](docs/protocol.md). Для C# есть готовый SDK `src/Chess.Sdk`. Он необязателен, но код с ним короче. Вот бот
+целиком: сохраните его в корне репозитория как `bot.cs` и запустите командой `dotnet run bot.cs`.
 
 ```csharp
-#:project src/Chess.Protocol
+#:project src/Chess.Sdk
 #:property PublishAot=false
 using Chess.Core;
 using Chess.Protocol;
+using Chess.Sdk;
 
 var session = await new ChessHttpClient("http://localhost:5080").RegisterAsync("Анна");
 IChessClient client = new ChessHttpClient("http://localhost:5080", session.Token);
@@ -82,7 +83,8 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 | Папка | Содержимое |
 |---|---|
 | `src/Chess.Core` | партия, часы и боты; правила шахмат считает библиотека [Gera.Chess](https://github.com/Geras1mleo/Chess) (MIT) |
-| `src/Chess.Protocol` | типы данных API и HTTP-клиент для C# |
+| `src/Chess.Protocol` | форматы запросов и ответов, общие для сервера и SDK |
+| `src/Chess.Sdk` | необязательный SDK для клиентов на C#; на нём сделаны графический и консольный клиенты |
 | `src/Chess.Server` | сервер; партии хранит в `src/Chess.Server/data` |
 | `docs/design.md` | устройство проекта и принятые решения |
 

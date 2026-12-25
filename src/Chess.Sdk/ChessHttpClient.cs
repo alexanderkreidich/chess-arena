@@ -4,8 +4,9 @@ using System.Net.Http.Json;
 using System.Net.ServerSentEvents;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using Chess.Protocol;
 
-namespace Chess.Protocol;
+namespace Chess.Sdk;
 
 /// <summary>Клиент по HTTP. Без токена можно только смотреть партии.</summary>
 public sealed class ChessHttpClient : IChessClient

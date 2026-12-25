@@ -1,8 +1,9 @@
 using System.Net;
 using System.Runtime.CompilerServices;
 using Chess.Core;
+using Chess.Protocol;
 
-namespace Chess.Protocol;
+namespace Chess.Sdk;
 
 /// <summary>Партия глазами клиента: следит за состоянием, сама переподключается, считает часы между событиями.</summary>
 /// <param name="color">Цвет игрока или <c>null</c> для зрителя.</param>

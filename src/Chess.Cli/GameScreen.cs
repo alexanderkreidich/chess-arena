@@ -1,6 +1,7 @@
 using System.Text;
 using Chess.Core;
 using Chess.Protocol;
+using Chess.Sdk;
 
 namespace Chess.Cli;
 

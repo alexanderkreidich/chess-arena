@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Chess.Protocol\Chess.Protocol.csproj" />
+    <ProjectReference Include="..\Chess.Sdk\Chess.Sdk.csproj" />
   </ItemGroup>
 
   <ItemGroup>

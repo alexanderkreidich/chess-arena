@@ -1,6 +1,7 @@
 using System.Net;
+using Chess.Protocol;
 
-namespace Chess.Protocol;
+namespace Chess.Sdk;
 
 /// <summary>Всё, что умеет клиент шахматного сервера. Ошибки — <see cref="ChessServerException"/>.</summary>
 public interface IChessClient

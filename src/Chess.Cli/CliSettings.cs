@@ -1,4 +1,4 @@
-using Chess.Protocol;
+using Chess.Sdk;
 
 namespace Chess.Cli;
 

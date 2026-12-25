@@ -4,6 +4,7 @@
     <Project Path="src/Chess.Core/Chess.Core.csproj" />
     <Project Path="src/Chess.Desktop/Chess.Desktop.csproj" />
     <Project Path="src/Chess.Protocol/Chess.Protocol.csproj" />
+    <Project Path="src/Chess.Sdk/Chess.Sdk.csproj" />
     <Project Path="src/Chess.Server/Chess.Server.csproj" />
   </Folder>
   <Folder Name="/tests/">

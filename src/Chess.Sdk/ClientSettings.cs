@@ -1,7 +1,8 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Chess.Protocol;
 
-namespace Chess.Protocol;
+namespace Chess.Sdk;
 
 /// <summary>Общие настройки клиентов на C#. Клиент добавляет свои в наследнике.</summary>
 public class ClientSettings

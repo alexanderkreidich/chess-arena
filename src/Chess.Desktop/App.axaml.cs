@@ -2,7 +2,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Styling;
-using Chess.Protocol;
+using Chess.Sdk;
 
 namespace Chess.Desktop;
 

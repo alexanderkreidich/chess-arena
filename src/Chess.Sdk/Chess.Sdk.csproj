@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\Chess.Protocol\Chess.Protocol.csproj" />
+  </ItemGroup>
+
+</Project>

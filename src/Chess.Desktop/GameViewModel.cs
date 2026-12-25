@@ -1,6 +1,7 @@
 using Avalonia.Threading;
 using Chess.Core;
 using Chess.Protocol;
+using Chess.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

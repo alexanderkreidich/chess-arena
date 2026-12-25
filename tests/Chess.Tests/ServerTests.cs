@@ -2,6 +2,7 @@ using System.Net;
 using Chess.Core;
 using Chess.Core.Bots;
 using Chess.Protocol;
+using Chess.Sdk;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Chess.Tests;

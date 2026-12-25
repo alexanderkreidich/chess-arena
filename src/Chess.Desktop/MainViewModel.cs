@@ -2,6 +2,7 @@ using System.Net;
 using Chess.Core;
 using Chess.Core.Bots;
 using Chess.Protocol;
+using Chess.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 

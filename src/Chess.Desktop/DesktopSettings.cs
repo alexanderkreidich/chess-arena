@@ -1,5 +1,5 @@
 using Avalonia.Media;
-using Chess.Protocol;
+using Chess.Sdk;
 
 namespace Chess.Desktop;
 

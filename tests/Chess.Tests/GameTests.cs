@@ -1,5 +1,4 @@
 using Chess.Core;
-using Chess.Core.Bots;
 
 namespace Chess.Tests;
 
@@ -86,7 +85,7 @@ public class GameTests
         var game = Play("e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 d6 c3 O-O h3 Nb8 d4 Nbd7 Nbd2 Bb7 Bc2 Re8");
         game.Resign(PieceColor.Black);
 
-        var pgn = Pgn.Write(game, "Саша \"Гроссмейстер\"", "bot", Date);
+        var pgn = Pgn.Write(game, "Саша \"Гроссмейстер\"", "Борис", Date);
         var parsed = Pgn.Parse(pgn);
 
         Assert.All(pgn.Split('\n'), line => Assert.True(line.Length <= 80));
@@ -124,23 +123,6 @@ public class GameTests
         Assert.Equal(["e4", "e5", "Nf3", "Nc6"], parsed.Game.Moves.Select(move => move.San));
         Assert.Equal("1/2-1/2", parsed.Score);
         Assert.Equal("A", parsed.Tags["White"]);
-    }
-
-    [Theory]
-    [InlineData(2)]
-    [InlineData(3)]
-    public void BotFindsMateInOne(int level)
-    {
-        var position = Position.FromFen("6k1/5ppp/8/8/8/8/5PPP/R5K1 w - - 0 1");
-        Assert.Equal(EndReason.Checkmate, position.Play(ChessBots.Create(level).ChooseMove(position)).Result?.Reason);
-    }
-
-    [Fact]
-    public void StrongBotDoesNotTakeProtectedPawn()
-    {
-        // Жадный бот возьмёт пешку ферзём и потеряет его.
-        var position = Position.FromFen("4k3/2p5/3p4/8/8/8/3Q4/4K3 w - - 0 1");
-        Assert.NotEqual("d2d6", ChessBots.Create(3).ChooseMove(position).ToString());
     }
 
     private static ChessGame Play(string moves)

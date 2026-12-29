@@ -16,8 +16,7 @@ dotnet run --project src/Chess.Desktop    # графический клиент
 dotnet run --project src/Chess.Cli -- play --color white --time 5+3    # консольный клиент
 ```
 
-Создайте партию в одном клиенте и войдите в неё по коду из другого. Нет соперника — выберите бота в графическом клиенте
-или запустите его отдельно: `dotnet run --project src/Chess.Cli -- bot --level 2`.
+Создайте партию в одном клиенте и войдите в неё по коду из другого.
 
 Чтобы играть с другого компьютера в той же сети, откройте сервер наружу и укажите клиентам его адрес:
 
@@ -30,14 +29,14 @@ dotnet run --project src/Chess.Cli -- list --server http://192.168.1.10:5080
 
 | Клиент | Возможности |
 |---|---|
-| Графический, `src/Chess.Desktop` | мышь и перетаскивание, просмотр ходов, бот, PGN и FEN, темы и цвета доски |
-| Консольный, `src/Chess.Cli` | игра и просмотр в терминале, отдельные команды для скриптов, бот |
+| Графический, `src/Chess.Desktop` | мышь и перетаскивание, просмотр ходов, PGN и FEN, темы и цвета доски |
+| Консольный, `src/Chess.Cli` | игра и просмотр в терминале, отдельные команды для скриптов |
 
 Во всех клиентах F1 открывает справку. Параметры командной строки:
 
 ```
 Chess.Desktop [файл.pgn] [--join КОД] [--server АДРЕС] [--name ИМЯ]
-chess play | join | watch | list | create | show | move | resign | pgn | bot | config
+chess play | join | watch | list | create | show | move | resign | pgn | config
 ```
 
 Подробности о командах консольного клиента — `dotnet run --project src/Chess.Cli -- --help`.
@@ -45,8 +44,9 @@ chess play | join | watch | list | create | show | move | resign | pgn | bot | c
 ## Свой клиент
 
 Хватит HTTP и JSON, правила шахмат знать не нужно: сервер присылает список возможных ходов. Всё описано в
-[docs/protocol.md](docs/protocol.md). Для C# есть готовый SDK `src/Chess.Sdk`. Он необязателен, но код с ним короче. Вот бот
-целиком: сохраните его в корне репозитория как `bot.cs` и запустите командой `dotnet run bot.cs`.
+[docs/protocol.md](docs/protocol.md). Для C# есть готовый SDK `src/Chess.Sdk`. Он необязателен, но код с ним короче. Вот
+клиент целиком, он делает первый возможный ход: сохраните его в корне репозитория как `client.cs` и запустите командой
+`dotnet run client.cs`.
 
 ```csharp
 #:project src/Chess.Sdk
@@ -78,7 +78,7 @@ await foreach (var game in client.WatchGameAsync(seat.Game.Id))
 
 | Папка | Содержимое |
 |---|---|
-| `src/Chess.Core` | партия, часы и боты; правила шахмат считает библиотека [Gera.Chess](https://github.com/Geras1mleo/Chess) (MIT) |
+| `src/Chess.Core` | партия и часы; правила шахмат считает библиотека [Gera.Chess](https://github.com/Geras1mleo/Chess) (MIT) |
 | `src/Chess.Sdk` | необязательный SDK для клиентов на C#; на нём сделаны графический и консольный клиенты |
 | `src/Chess.Server` | сервер и форматы его сообщений (`Messages.cs`); партии хранит в `src/Chess.Server/data` |
 | `docs/design.md` | устройство проекта и принятые решения |

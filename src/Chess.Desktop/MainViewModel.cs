@@ -1,6 +1,5 @@
 using System.Net;
 using Chess.Core;
-using Chess.Core.Bots;
 using Chess.Protocol;
 using Chess.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -11,8 +10,6 @@ namespace Chess.Desktop;
 /// <summary>Переключает экраны «лобби» и «партия» и открывает партии.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
-    private CancellationTokenSource botStop = new();
-
     public MainViewModel(DesktopSettings settings)
     {
         Settings = settings;
@@ -60,15 +57,11 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    public async Task CreateGameAsync(string server, string name, CreateGameRequest request, int? botLevel)
+    public async Task CreateGameAsync(string server, string name, CreateGameRequest request)
     {
         var client = await ConnectAsync(server, name);
         var seat = await client.CreateGameAsync(request);
         await ShowGameAsync(client, seat.Game, seat.Color);
-        if (botLevel is { } level)
-        {
-            await StartBotAsync(server, level, seat.Game.Id);
-        }
     }
 
     /// <summary>Садится за доску, а если места заняты — смотрит.</summary>
@@ -87,7 +80,6 @@ public sealed partial class MainViewModel : ObservableObject
         }
 
         await ShowGameAsync(client, seat.Game, seat.Color);
-        await ResumeBotAsync(server, seat);
     }
 
     public async Task OpenPgnAsync(string text)
@@ -108,8 +100,6 @@ public sealed partial class MainViewModel : ObservableObject
     public async Task LeavePageAsync()
     {
         Error = "";
-        await botStop.CancelAsync();
-        botStop = new CancellationTokenSource();
         (Page as LobbyViewModel)?.Stop();
         if (Game is { } game)
         {
@@ -158,42 +148,4 @@ public sealed partial class MainViewModel : ObservableObject
 
         return client;
     }
-
-    /// <summary>Сажает за доску бота. Он играет по сети, как отдельный игрок, просто работает в этом же процессе.</summary>
-    private async Task StartBotAsync(string server, int level, string id)
-    {
-        var (client, isNew) = await Settings.ConnectAsync(server, BotName(level));
-        if (isNew)
-        {
-            Settings.Save(DesktopSettings.FileName);
-        }
-
-        var seat = await client.JoinGameAsync(id);
-        var stop = botStop.Token;
-
-        // Перебор ходов занимает процессор, поэтому не в потоке интерфейса.
-        _ = Task.Run(() => new BotPlayer(client, ChessBots.Create(level)).PlayAsync(seat, stop), stop);
-    }
-
-    /// <summary>Игрок вернулся в партию со своим ботом — бот тоже должен вернуться.</summary>
-    private async Task ResumeBotAsync(string server, Seat seat)
-    {
-        var rival = seat.Color == PieceColor.White ? seat.Game.Black : seat.Game.White;
-        var level = Enumerable.Range(1, ChessBots.MaxLevel).FirstOrDefault(level => BotName(level) == rival);
-        if (level == 0 || seat.Game.Status != GameStatus.Active || !Settings.Tokens.ContainsKey($"{server}|{rival}"))
-        {
-            return;
-        }
-
-        try
-        {
-            await StartBotAsync(server, level, seat.Game.Id);
-        }
-        catch (ChessServerException e) when (e.Status == HttpStatusCode.Conflict)
-        {
-            // Это чужой бот с таким же именем: он играет сам.
-        }
-    }
-
-    private static string BotName(int level) => $"bot-{level}";
 }

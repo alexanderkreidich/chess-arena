@@ -1,7 +1,6 @@
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using Chess.Core;
-using Chess.Core.Bots;
 using Chess.Protocol;
 using Chess.Sdk;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -29,7 +28,7 @@ public sealed partial class LobbyViewModel : ObservableObject
         this.main = main;
         Fen = fen;
         (Server, Name) = (main.Settings.Server, main.Settings.Name);
-        (Color, Time, BotLevel) = (Colors[0], Times[2], BotLevels[0]);
+        (Color, Time) = (Colors[0], Times[2]);
         timer.Tick += async (_, _) => await RefreshAsync();
         timer.Start();
     }
@@ -39,12 +38,6 @@ public sealed partial class LobbyViewModel : ObservableObject
 
     public static IReadOnlyList<Choice<string?>> Times { get; } =
         [new("без часов", null), new("3 мин + 2 с", "3+2"), new("5 мин + 3 с", "5+3"), new("15 мин + 10 с", "15+10")];
-
-    public static IReadOnlyList<Choice<int?>> BotLevels { get; } =
-    [
-        new("человек", null),
-        .. Enumerable.Range(1, ChessBots.MaxLevel).Select(level => new Choice<int?>($"бот, уровень {level}", level)),
-    ];
 
     public ObservableCollection<GameItem> Games { get; } = [];
 
@@ -59,9 +52,6 @@ public sealed partial class LobbyViewModel : ObservableObject
 
     [ObservableProperty]
     public partial Choice<string?> Time { get; set; }
-
-    [ObservableProperty]
-    public partial Choice<int?> BotLevel { get; set; }
 
     /// <summary>Начальная позиция; пусто — обычная.</summary>
     [ObservableProperty]
@@ -99,7 +89,7 @@ public sealed partial class LobbyViewModel : ObservableObject
 
     [RelayCommand]
     private Task CreateAsync() => main.AttemptAsync(() => main.CreateGameAsync(
-        Server, Name, new CreateGameRequest(Color.Value, Time.Value, string.IsNullOrWhiteSpace(Fen) ? null : Fen.Trim()), BotLevel.Value));
+        Server, Name, new CreateGameRequest(Color.Value, Time.Value, string.IsNullOrWhiteSpace(Fen) ? null : Fen.Trim())));
 
     [RelayCommand]
     private Task JoinAsync() => OpenAsync(Code.Trim());

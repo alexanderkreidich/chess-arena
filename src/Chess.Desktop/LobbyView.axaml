@@ -27,10 +27,6 @@
           </StackPanel>
         </Grid>
         <StackPanel Spacing="4">
-          <TextBlock Classes="muted">Соперник</TextBlock>
-          <ComboBox Name="BotBox" ItemsSource="{x:Static local:LobbyViewModel.BotLevels}" SelectedItem="{Binding BotLevel}" HorizontalAlignment="Stretch" />
-        </StackPanel>
-        <StackPanel Spacing="4">
           <TextBlock Classes="muted">Начальная позиция (FEN), если не обычная</TextBlock>
           <TextBox Text="{Binding Fen}" />
         </StackPanel>

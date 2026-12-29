@@ -1,11 +1,9 @@
 using System.CommandLine;
 using System.CommandLine.Help;
 using System.Globalization;
-using System.Runtime.InteropServices;
 using System.Text;
 using Chess.Cli;
 using Chess.Core;
-using Chess.Core.Bots;
 using Chess.Protocol;
 using Chess.Sdk;
 
@@ -22,7 +20,7 @@ var serverOption = new Option<string>("--server", "-s")
 };
 var nameOption = new Option<string?>("--name", "-n")
 {
-    Description = $"Имя игрока; по умолчанию {settings.Name}, у бота — bot-<уровень>",
+    Description = $"Имя игрока; по умолчанию {settings.Name}",
     Recursive = true,
 };
 var asciiOption = new Option<bool>("--ascii")
@@ -117,21 +115,6 @@ var pgn = new Command("pgn", "Вывести запись партии: chess pg
 pgn.SetAction((parsed, ct) => RunAsync(async () =>
     Console.Write(await Spectator(parsed).GetPgnAsync(parsed.GetValue(idArgument)!, ct))));
 
-var levelOption = new Option<int>("--level", "-l")
-{
-    Description = "Сила: 1 — случайные ходы, 2 — жадный, 3 — считает варианты",
-    DefaultValueFactory = _ => 2,
-};
-levelOption.AcceptOnlyFromAmong([.. Enumerable.Range(1, ChessBots.MaxLevel).Select(level => level.ToString())]);
-var joinOption = new Option<string?>("--join") { Description = "Сыграть одну партию с этим кодом вместо ожидания соперников" };
-var bot = new Command("bot", "Запустить бота: он ждёт соперников и играет с каждым") { levelOption, joinOption, colorOption, timeOption, fenOption };
-bot.SetAction((parsed, ct) => RunAsync(async () =>
-{
-    var level = parsed.GetValue(levelOption);
-    var runner = new BotRunner(await ConnectAsync(parsed, ct, $"bot-{level}"), level);
-    await (parsed.GetValue(joinOption) is { } id ? runner.PlayOneAsync(id, ct) : runner.ServeAsync(NewGame(parsed), ct));
-}));
-
 var config = new Command("config", "Показать настройки или сохранить новые: chess config --name Саша --ascii");
 config.SetAction(parsed =>
 {
@@ -147,19 +130,12 @@ config.SetAction(parsed =>
         """);
 });
 
-foreach (var command in new[] { play, join, watch, list, create, show, move, resign, pgn, bot, config })
+foreach (var command in new[] { play, join, watch, list, create, show, move, resign, pgn, config })
 {
     root.Add(command);
 }
 
-// Закрытое окно терминала — такой же выход, как Ctrl+C: бот успеет отменить открытую партию.
-using var closed = new CancellationTokenSource();
-using var hangup = PosixSignalRegistration.Create(PosixSignal.SIGHUP, signal =>
-{
-    signal.Cancel = true;
-    closed.Cancel();
-});
-return await root.Parse(args).InvokeAsync(cancellationToken: closed.Token);
+return await root.Parse(args).InvokeAsync();
 
 // Ошибки сервера и правил — это сообщения игроку, а не сбой программы.
 static async Task<int> RunAsync(Func<Task> action)
@@ -180,9 +156,9 @@ static async Task<int> RunAsync(Func<Task> action)
     }
 }
 
-async Task<IChessClient> ConnectAsync(ParseResult parsed, CancellationToken ct, string? defaultName = null)
+async Task<IChessClient> ConnectAsync(ParseResult parsed, CancellationToken ct)
 {
-    var name = parsed.GetValue(nameOption) ?? defaultName ?? settings.Name;
+    var name = parsed.GetValue(nameOption) ?? settings.Name;
     var (client, isNew) = await settings.ConnectAsync(parsed.GetValue(serverOption)!, name, ct);
     if (isNew)
     {

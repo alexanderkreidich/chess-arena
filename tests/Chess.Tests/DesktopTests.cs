@@ -75,20 +75,22 @@ public class DesktopTests
     }
 
     [AvaloniaFact]
-    public async Task BotAnswersAndReturnsToSavedGame()
+    public async Task PlayerReturnsToGameFromLobby()
     {
         await using var server = new TestServer();
         var (window, main) = Open(server);
-        await main.CreateGameAsync(server.Url, "Анна", new CreateGameRequest(PieceColor.White), botLevel: 2);
-        await UntilAsync(() => main.Game!.Status == "Ваш ход");
+        await main.CreateGameAsync(server.Url, "Анна", new CreateGameRequest(PieceColor.White));
         var id = main.Game!.Title;
+        var rival = await server.RegisterAsync("Борис");
+        await rival.JoinGameAsync(id);
+        await UntilAsync(() => main.Game.Status == "Ваш ход");
 
-        // Ушли в лобби — бот остановлен; вернулись — он снова за доской.
         await main.ShowLobbyAsync();
         await main.OpenGameAsync(server.Url, "Анна", id);
         ClickSquare(window, "e2");
         ClickSquare(window, "e4");
-        await UntilAsync(() => main.Game!.Rows is [{ Black: not null }]);
+        await UntilAsync(() => main.Game!.Status == "Ходят чёрные");
+        Assert.Equal(["e4"], (await rival.GetGameAsync(id)).Moves);
         window.Close();
     }
 
@@ -97,7 +99,7 @@ public class DesktopTests
     {
         await using var server = new TestServer();
         var (window, main) = Open(server);
-        await main.CreateGameAsync(server.Url, "Анна", new CreateGameRequest(), botLevel: null);
+        await main.CreateGameAsync(server.Url, "Анна", new CreateGameRequest());
 
         var closed = new TaskCompletionSource();
         window.Closed += (_, _) => closed.SetResult();

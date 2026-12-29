@@ -70,7 +70,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        // Сначала отменяем партию, в которую никто не пришёл, и останавливаем бота, потом закрываем окно.
+        // Сначала отменяем партию, в которую никто не пришёл, потом закрываем окно.
         e.Cancel = true;
         isLeaving = true;
         await Main.LeavePageAsync();

@@ -1,6 +1,5 @@
 using System.Net;
 using Chess.Core;
-using Chess.Core.Bots;
 using Chess.Protocol;
 using Chess.Sdk;
 using Microsoft.Extensions.Time.Testing;
@@ -142,23 +141,6 @@ public class ServerTests
         await black.ResignAsync(state.Id);
         await running.WaitAsync(Patience);
         Assert.Equal(EndReason.Resignation, session.State.Result!.Reason);
-    }
-
-    [Fact]
-    public async Task BotsPlayWholeGameThroughServer()
-    {
-        using var server = new TestServer();
-        var strong = await server.RegisterAsync("bot-3");
-        var weak = await server.RegisterAsync("bot-1");
-        var seat = await strong.CreateGameAsync(new CreateGameRequest(PieceColor.White));
-        var rival = await weak.JoinGameAsync(seat.Game.Id);
-
-        var results = await Task.WhenAll(
-            new BotPlayer(strong, ChessBots.Create(3)).PlayAsync(seat),
-            new BotPlayer(weak, ChessBots.Create(1)).PlayAsync(rival)).WaitAsync(TimeSpan.FromMinutes(2));
-
-        Assert.All(results, state => Assert.Equal(GameStatus.Finished, state.Status));
-        Assert.NotEqual(PieceColor.Black, results[0].Result!.Winner);
     }
 
     private static async Task<GameState> WatchToEndAsync(IChessClient client, string id)

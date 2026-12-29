@@ -58,7 +58,7 @@ games.MapGet("/{id}/events", (string id, GameStore store, IHostApplicationLifeti
 games.MapPost("/{id}/moves", (string id, MoveRequest request, Player player, GameStore store) =>
         store.Get(id).Move(player, request))
     .WithSummary("Сделать ход");
-games.MapPost("/{id}/resign", (string id, Player player, GameStore store) => store.Resign(id, player))
+games.MapPost("/{id}/resign", (string id, Player player, GameStore store) => store.ResignAsync(id, player))
     .WithSummary("Сдаться или отменить партию, в которую никто не вошёл");
 games.MapPost("/{id}/draw", (string id, Player player, GameStore store) => store.Get(id).OfferDraw(player))
     .WithSummary("Предложить ничью или принять предложение");

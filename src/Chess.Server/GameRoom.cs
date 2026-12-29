@@ -20,14 +20,25 @@ public sealed record GameRecord(
     PieceColor? DrawOfferedBy,
     GameResult? Result);
 
-/// <summary>Комната: партия, игроки, часы и зрители. Все изменения идут под одной блокировкой.</summary>
+/// <summary>
+/// Комната: партия, игроки, часы и зрители. Все изменения идут под одной блокировкой.
+/// На диск партию пишет фоновая задача вне блокировки, поэтому игра не ждёт диск.
+/// </summary>
 public sealed class GameRoom
 {
+    private static readonly TimeSpan SaveRetryDelay = TimeSpan.FromSeconds(1);
+
     private readonly Lock sync = new();
     private readonly TimeProvider time;
-    private readonly Action<GameRecord> save;
+    private readonly Func<GameRecord, bool> save;
     private readonly ITimer flagTimer;
     private readonly List<Channel<GameState>> watchers = [];
+
+    /// <summary>Сигнал «партия изменилась». Больше одного не копится: запись всегда берёт свежее состояние.</summary>
+    private readonly Channel<bool> unsaved = Channel.CreateBounded<bool>(
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+
+    private readonly Task saving;
     private readonly string? timeControl;
     private readonly ChessGame game;
     private readonly ChessClock? clock;
@@ -35,7 +46,8 @@ public sealed class GameRoom
     private Player? black;
     private int version;
 
-    public GameRoom(GameRecord record, TimeProvider time, Action<GameRecord> save)
+    /// <param name="save">Пишет партию на диск и возвращает <c>false</c>, если не получилось.</param>
+    public GameRoom(GameRecord record, TimeProvider time, Func<GameRecord, bool> save)
     {
         (Id, CreatedAt, version, white, black, timeControl) =
             (record.Id, record.CreatedAt, record.Version, record.White, record.Black, record.TimeControl);
@@ -73,6 +85,8 @@ public sealed class GameRoom
             clock?.Start(game.Position.Turn);
             ScheduleFlag();
         }
+
+        saving = Task.Run(SaveChangesAsync);
     }
 
     public string Id { get; }
@@ -202,6 +216,13 @@ public sealed class GameRoom
         }
     }
 
+    /// <summary>Дописывает последние изменения на диск. После этого комната больше ничего не сохраняет.</summary>
+    public Task CloseAsync()
+    {
+        unsaved.Writer.TryComplete();
+        return saving;
+    }
+
     private static ApiException Conflict(string message) => new(StatusCodes.Status409Conflict, message);
 
     private PieceColor? ColorOf(Player player) =>
@@ -234,19 +255,39 @@ public sealed class GameRoom
         Publish();
     }
 
-    /// <summary>Новая версия партии: на диск и всем, кто смотрит.</summary>
+    /// <summary>Новая версия партии: всем, кто смотрит, и в очередь на запись.</summary>
     private void Publish()
     {
         version++;
         ScheduleFlag();
-        save(new GameRecord(
-            Id, CreatedAt, version, white, black, timeControl, ClockNow(), game.Start.ToFen(),
-            [.. game.Moves.Select(played => played.Move.ToString())], game.DrawOfferedBy, game.Result));
+        unsaved.Writer.TryWrite(true);
 
         var state = CreateState();
         foreach (var watcher in watchers)
         {
             watcher.Writer.TryWrite(state);
+        }
+    }
+
+    private async Task SaveChangesAsync()
+    {
+        await foreach (var _ in unsaved.Reader.ReadAllAsync())
+        {
+            if (!save(CreateRecord()))
+            {
+                await Task.Delay(SaveRetryDelay);
+                unsaved.Writer.TryWrite(true);
+            }
+        }
+    }
+
+    private GameRecord CreateRecord()
+    {
+        lock (sync)
+        {
+            return new GameRecord(
+                Id, CreatedAt, version, white, black, timeControl, ClockNow(), game.Start.ToFen(),
+                [.. game.Moves.Select(played => played.Move.ToString())], game.DrawOfferedBy, game.Result);
         }
     }
 

@@ -143,6 +143,32 @@ public class ServerTests
         Assert.Equal(EndReason.Resignation, session.State.Result!.Reason);
     }
 
+    [Fact]
+    public async Task GameSurvivesDiskFailure()
+    {
+        var first = new TestServer();
+        var white = await first.RegisterAsync("Анна");
+        var black = await first.RegisterAsync("Борис");
+        var id = (await white.CreateGameAsync(new CreateGameRequest(PieceColor.White))).Game.Id;
+        var version = (await black.JoinGameAsync(id)).Game.Version;
+
+        // Папки с партиями нет: запись не удаётся, но оба игрока видят ход.
+        var games = Path.Combine(first.Data, "games");
+        Directory.Move(games, games + ".gone");
+        var state = await white.MoveAsync(id, new MoveRequest("e4", version));
+        Assert.Equal(["e4"], (await black.GetGameAsync(id)).Moves);
+        await black.MoveAsync(id, new MoveRequest("e5", state.Version));
+
+        // Диск вернулся: сервер сам повторяет запись, новый ход для этого не нужен.
+        Directory.Move(games + ".gone", games);
+        var file = Path.Combine(games, id + ".json");
+        await UntilAsync(() => File.ReadAllText(file).Contains("e7e5"));
+        first.Dispose();
+
+        using var second = new TestServer(first.Data);
+        Assert.Equal(["e4", "e5"], (await new ChessHttpClient(second.Url).GetGameAsync(id, default)).Moves);
+    }
+
     private static async Task<GameState> WatchToEndAsync(IChessClient client, string id)
     {
         GameState? last = null;
@@ -169,6 +195,15 @@ public class ServerTests
         Check(null, EventArgs.Empty);
         await done.Task.WaitAsync(Patience);
         session.Changed -= Check;
+    }
+
+    private static async Task UntilAsync(Func<bool> condition)
+    {
+        using var deadline = new CancellationTokenSource(Patience);
+        while (!condition())
+        {
+            await Task.Delay(20, deadline.Token);
+        }
     }
 
     private static async Task AssertRefusedAsync(HttpStatusCode status, Func<Task> action) =>

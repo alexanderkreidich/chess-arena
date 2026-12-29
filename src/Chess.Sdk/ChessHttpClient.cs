@@ -14,7 +14,14 @@ public sealed class ChessHttpClient : IChessClient
     private const string Games = "api/v1/games";
     private const string Players = "api/v1/players";
 
-    private readonly HttpClient http;
+    /// <summary>
+    /// Один на всю программу: соединения переиспользуются, сколько бы клиентов ни создали.
+    /// Срок жизни соединения нужен, чтобы заметить смену адреса сервера в DNS.
+    /// </summary>
+    private static readonly HttpClient Http = new(new SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.FromMinutes(2) });
+
+    private readonly Uri server;
+    private readonly AuthenticationHeaderValue? authorization;
 
     public ChessHttpClient(string server, string? token = null)
     {
@@ -24,11 +31,8 @@ public sealed class ChessHttpClient : IChessClient
             throw new ChessServerException(null, $"Неверный адрес сервера: «{server}». Пример: http://localhost:5080");
         }
 
-        http = new HttpClient { BaseAddress = address };
-        if (token is not null)
-        {
-            http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        }
+        this.server = address;
+        authorization = token is null ? null : new AuthenticationHeaderValue("Bearer", token);
     }
 
     public Task<PlayerSession> RegisterAsync(string name, CancellationToken ct = default) =>
@@ -112,7 +116,8 @@ public sealed class ChessHttpClient : IChessClient
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, CancellationToken ct)
     {
-        using var request = new HttpRequestMessage(method, path);
+        using var request = new HttpRequestMessage(method, new Uri(server, path));
+        request.Headers.Authorization = authorization;
         if (body is not null)
         {
             request.Content = JsonContent.Create(body, body.GetType(), options: ChessJson.Options);
@@ -121,11 +126,11 @@ public sealed class ChessHttpClient : IChessClient
         HttpResponseMessage response;
         try
         {
-            response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+            response = await Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
         }
         catch (HttpRequestException e)
         {
-            throw new ChessServerException(null, $"Сервер {http.BaseAddress} недоступен.", e);
+            throw new ChessServerException(null, $"Сервер {server} недоступен.", e);
         }
 
         if (response.IsSuccessStatusCode)

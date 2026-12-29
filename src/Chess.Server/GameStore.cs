@@ -6,7 +6,7 @@ using Chess.Protocol;
 namespace Chess.Server;
 
 /// <summary>Все партии сервера: в памяти и на диске.</summary>
-public sealed class GameStore
+public sealed class GameStore : IAsyncDisposable
 {
     /// <summary>Без похожих символов: код диктуют вслух.</summary>
     private const string IdAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -15,12 +15,14 @@ public sealed class GameStore
 
     private readonly Lock creation = new();
     private readonly TimeProvider time;
+    private readonly ILogger<GameStore> log;
     private readonly JsonFolder<GameRecord> files;
     private readonly ConcurrentDictionary<string, GameRoom> rooms;
 
-    public GameStore(IConfiguration configuration, TimeProvider time)
+    public GameStore(IConfiguration configuration, TimeProvider time, ILogger<GameStore> log)
     {
         this.time = time;
+        this.log = log;
         files = new JsonFolder<GameRecord>(Path.Combine(configuration["Data"]!, "games"));
         rooms = new(files.LoadAll().ToDictionary(record => record.Id, OpenRoom));
     }
@@ -79,17 +81,39 @@ public sealed class GameStore
     ];
 
     /// <summary>Сдаётся; отменённая партия исчезает с сервера.</summary>
-    public GameState Resign(string id, Player player)
+    public async Task<GameState> ResignAsync(string id, Player player)
     {
-        var state = Get(id).Resign(player);
+        var room = Get(id);
+        var state = room.Resign(player);
         if (state.Result?.Reason == EndReason.Aborted)
         {
             rooms.TryRemove(state.Id, out _);
+
+            // Иначе фоновая запись могла бы вернуть уже удалённый файл.
+            await room.CloseAsync();
             files.Delete(state.Id);
         }
 
         return state;
     }
 
-    private GameRoom OpenRoom(GameRecord record) => new(record, time, changed => files.Save(changed.Id, changed));
+    /// <summary>Сервер останавливается: дожидаемся записи всех партий.</summary>
+    public async ValueTask DisposeAsync() => await Task.WhenAll(rooms.Values.Select(room => room.CloseAsync()));
+
+    private GameRoom OpenRoom(GameRecord record) => new(record, time, TrySave);
+
+    private bool TrySave(GameRecord record)
+    {
+        try
+        {
+            files.Save(record.Id, record);
+            return true;
+        }
+        catch (Exception e)
+        {
+            // Партия цела в памяти, поэтому игра идёт дальше, а комната повторит запись.
+            log.LogError(e, "Партия {Id} не записана на диск.", record.Id);
+            return false;
+        }
+    }
 }
